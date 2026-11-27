@@ -37,6 +37,17 @@ func _make_materials() -> void:
 	mats["leaf"] = _mat(Color(0.10, 0.25, 0.11), 1.0)
 	mats["fabric"] = _mat(Color(0.48, 0.23, 0.18), 0.95)
 	mats["ceramic"] = _mat(Color(0.42, 0.24, 0.16), 0.78)
+	mats["lux_dark"] = _mat(Color(0.075, 0.09, 0.11), 0.34)
+	mats["lux_stone"] = _mat(Color(0.31, 0.32, 0.33), 0.72)
+	mats["lux_trim"] = _mat(Color(0.68, 0.58, 0.39), 0.28)
+	mats["pool"] = _mat(Color(0.025, 0.36, 0.58, 0.82), 0.12, true)
+	mats["sofa"] = _mat(Color(0.66, 0.61, 0.52), 0.94)
+	mats["screen"] = _mat(Color(0.012, 0.025, 0.045), 0.2)
+	var glow := _mat(Color(1.0, 0.63, 0.24), 0.25)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.42, 0.12)
+	glow.emission_energy_multiplier = 1.4
+	mats["warm_glow"] = glow
 
 func _mat(color: Color, rough: float, transparent := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -121,6 +132,7 @@ func _make_colony() -> void:
 	]
 	for i in range(house_positions.size()):
 		_build_house(house_positions[i], i)
+	_build_luxury_villa(Vector3(75, 0, -210))
 
 func _build_facility(title: String, center: Vector3, footprint: Vector2, color: Color, sign_text: String) -> void:
 	var root := Node3D.new()
@@ -153,6 +165,109 @@ func _build_facility(title: String, center: Vector3, footprint: Vector2, color: 
 		_mesh_box("InteriorDesk", Vector3(-w * 0.22 + j * 4.0, 1.0, 3.0), Vector3(2.2, 1.8, 1.0), mats["wood"], root)
 	_mesh_box("ParkingApron", Vector3(0, 0.12, -d * 0.5 - 8.0), Vector3(w + 10, 0.2, 7.0), mats["concrete"], root)
 	_make_gate(root, Vector3(0, 0.0, -d * 0.5 - 13.0), w * 0.35)
+
+
+func _build_luxury_villa(center: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "Personal_Luxury_Villa"
+	root.position = center
+	add_child(root)
+
+	# Private compound, landscaped lawn, driveway and front boundary.
+	_mesh_box("VillaCompound", Vector3(0, 0.08, 0), Vector3(58, 0.16, 54), mats["grass"], root)
+	_mesh_box("VillaDriveway", Vector3(-15, 0.16, -17), Vector3(22, 0.18, 18), mats["lux_stone"], root)
+	_mesh_box("VillaWalkway", Vector3(0, 0.18, -17), Vector3(9, 0.16, 16), mats["concrete"], root)
+	_boundary(root, 57.0, 53.0, 1.6)
+	_make_gate(root, Vector3(0, 0.0, -27.0), 7.0)
+	for side in [-1.0, 1.0]:
+		_mesh_box("GateFeaturePillar", Vector3(side * 4.2, 2.0, -27.0), Vector3(1.0, 4.0, 1.0), mats["lux_stone"], root)
+		_mesh_box("PillarCap", Vector3(side * 4.2, 4.1, -27.0), Vector3(1.4, 0.25, 1.4), mats["lux_trim"], root)
+		_mesh_box("PillarLantern", Vector3(side * 4.2, 3.4, -27.0), Vector3(0.35, 0.45, 0.35), mats["warm_glow"], root)
+
+	# Two-storey modern villa shell with dark stone feature wall and broad roof slabs.
+	_mesh_box("VillaGroundFloor", Vector3(0, 0.25, 0), Vector3(29, 0.5, 22), mats["lux_stone"], root)
+	_mesh_box("VillaUpperFloor", Vector3(0, 4.25, 0), Vector3(27, 0.35, 21), mats["cream"], root)
+	# Ground floor exterior walls; front entrance remains open between wall sections.
+	_mesh_box("VillaBackWall", Vector3(0, 2.25, 10.7), Vector3(29, 4.0, 0.6), mats["cream"], root)
+	_mesh_box("VillaLeftWall", Vector3(-14.2, 2.25, 0), Vector3(0.6, 4.0, 22), mats["cream"], root)
+	_mesh_box("VillaRightWall", Vector3(14.2, 2.25, 0), Vector3(0.6, 4.0, 22), mats["cream"], root)
+	_mesh_box("VillaFrontLeft", Vector3(-11.0, 2.25, -10.7), Vector3(6.4, 4.0, 0.6), mats["cream"], root)
+	_mesh_box("VillaFrontRight", Vector3(11.0, 2.25, -10.7), Vector3(6.4, 4.0, 0.6), mats["cream"], root)
+	_mesh_box("VillaFrontHeader", Vector3(0, 3.85, -10.7), Vector3(15.6, 0.8, 0.6), mats["cream"], root)
+	_mesh_box("VillaStoneFeature", Vector3(0, 2.35, -11.05), Vector3(5.2, 4.1, 0.32), mats["lux_dark"], root)
+	_mesh_box("VillaEntryCanopy", Vector3(0, 4.25, -13.0), Vector3(11, 0.35, 5.0), mats["lux_dark"], root)
+	for side in [-1.0, 1.0]:
+		_mesh_box("EntryColumn", Vector3(side * 5.0, 2.1, -14.7), Vector3(0.42, 4.2, 0.42), mats["lux_trim"], root)
+
+	# Upper storey, front and side glazing, balcony and glass-look railings.
+	_mesh_box("UpperBackWall", Vector3(0, 6.35, 10.2), Vector3(27, 4.0, 0.55), mats["cream"], root)
+	_mesh_box("UpperLeftWall", Vector3(-13.2, 6.35, 0), Vector3(0.55, 4.0, 20), mats["cream"], root)
+	_mesh_box("UpperRightWall", Vector3(13.2, 6.35, 0), Vector3(0.55, 4.0, 20), mats["cream"], root)
+	_mesh_box("UpperFrontLeft", Vector3(-9.5, 6.35, -10.2), Vector3(7.4, 4.0, 0.55), mats["cream"], root)
+	_mesh_box("UpperFrontRight", Vector3(9.5, 6.35, -10.2), Vector3(7.4, 4.0, 0.55), mats["cream"], root)
+	_mesh_box("UpperRoof", Vector3(0, 8.55, 0), Vector3(29, 0.45, 22), mats["lux_dark"], root)
+	_mesh_box("UpperParapetFront", Vector3(0, 9.0, -10.5), Vector3(29, 0.65, 0.45), mats["lux_dark"], root)
+	_mesh_box("UpperParapetBack", Vector3(0, 9.0, 10.5), Vector3(29, 0.65, 0.45), mats["lux_dark"], root)
+	_mesh_box("UpperParapetLeft", Vector3(-14.3, 9.0, 0), Vector3(0.45, 0.65, 21), mats["lux_dark"], root)
+	_mesh_box("UpperParapetRight", Vector3(14.3, 9.0, 0), Vector3(0.45, 0.65, 21), mats["lux_dark"], root)
+	_mesh_box("FrontBalconyFloor", Vector3(0, 4.55, -13.1), Vector3(22, 0.28, 5.0), mats["lux_stone"], root)
+	_mesh_box("BalconyGlassRail", Vector3(0, 5.15, -15.45), Vector3(21.5, 1.0, 0.12), mats["glass"], root)
+	for bx in range(-10, 11, 2):
+		_mesh_box("BalconyRailPost", Vector3(float(bx), 5.15, -15.45), Vector3(0.07, 1.0, 0.16), mats["lux_trim"], root)
+
+	# Large reflective-looking window panels on the facade and both side elevations.
+	for wx in [-8.5, -5.5, 5.5, 8.5]:
+		_mesh_box("GroundFloorGlazing", Vector3(wx, 2.35, -11.05), Vector3(2.2, 2.9, 0.12), mats["glass"], root)
+		_mesh_box("UpperFloorGlazing", Vector3(wx, 6.35, -10.55), Vector3(2.2, 2.9, 0.12), mats["glass"], root)
+	for wz in [-6.0, 0.0, 6.0]:
+		_mesh_box("SideWindowLeft", Vector3(-14.55, 5.8, wz), Vector3(0.12, 2.4, 3.0), mats["glass"], root)
+		_mesh_box("SideWindowRight", Vector3(14.55, 5.8, wz), Vector3(0.12, 2.4, 3.0), mats["glass"], root)
+
+	# Main entry and a compact room plan with named furnishing zones.
+	_make_panel(root, Vector3(-0.9, 0.35, -11.15), Vector3(1.8, 2.8, 0.16), Color(0.12, 0.08, 0.055), 100, "Villa main door")
+	_mesh_box("LivingRoomSofa", Vector3(-5.0, 0.9, -2.0), Vector3(6.0, 1.0, 1.2), mats["sofa"], root)
+	_mesh_box("LivingRoomCoffeeTable", Vector3(-5.0, 0.55, -5.0), Vector3(2.8, 0.18, 1.4), mats["lux_dark"], root)
+	_mesh_box("LivingRoomTV", Vector3(-5.0, 2.1, 8.0), Vector3(4.5, 2.3, 0.18), mats["screen"], root)
+	_mesh_box("DiningTable", Vector3(5.0, 0.9, -2.0), Vector3(4.0, 0.18, 2.0), mats["wood"], root)
+	_mesh_box("KitchenIsland", Vector3(7.0, 1.1, 6.0), Vector3(5.0, 1.2, 1.8), mats["lux_stone"], root)
+	_mesh_box("KitchenBackCounter", Vector3(10.0, 1.0, 9.0), Vector3(5.0, 1.8, 0.8), mats["wood"], root)
+	_mesh_box("GroundFloorPartition", Vector3(0, 1.8, 4.0), Vector3(0.18, 3.0, 9.0), mats["cream"], root)
+	# Upper-floor bedrooms, gaming room and gym zones.
+	_mesh_box("UpperFloorBedroomBed", Vector3(-7.0, 5.2, 2.0), Vector3(4.0, 0.65, 3.0), mats["wood"], root)
+	_mesh_box("UpperFloorBedroomMattress", Vector3(-7.0, 5.65, 2.0), Vector3(3.8, 0.22, 2.8), mats["sofa"], root)
+	_mesh_box("GamingRoomDesk", Vector3(7.0, 5.3, 3.0), Vector3(4.5, 0.18, 1.2), mats["wood"], root)
+	_mesh_box("GamingRoomMonitor", Vector3(7.0, 6.2, 3.55), Vector3(2.2, 1.4, 0.12), mats["screen"], root)
+	_mesh_box("GymBench", Vector3(7.0, 5.0, -5.0), Vector3(3.0, 0.45, 0.8), mats["lux_dark"], root)
+	_mesh_box("GymWeightRack", Vector3(10.5, 5.8, -5.0), Vector3(0.25, 2.0, 2.0), mats["metal"], root)
+	_mesh_box("BathroomVanity", Vector3(-10.0, 5.4, -6.0), Vector3(3.0, 1.0, 1.0), mats["cream"], root)
+
+	# Private swimming pool, deck, loungers and planted garden.
+	_mesh_box("PoolDeck", Vector3(21.0, 0.18, 0.0), Vector3(13.0, 0.2, 19.0), mats["concrete"], root)
+	_mesh_box("SwimmingPoolWater", Vector3(21.0, 0.32, 0.0), Vector3(10.5, 0.12, 15.5), mats["pool"], root)
+	_mesh_box("PoolEdge", Vector3(21.0, 0.38, -8.0), Vector3(13.0, 0.3, 0.55), mats["cream"], root)
+	for lounge_x in [17.0, 24.5]:
+		_mesh_box("PoolLounger", Vector3(lounge_x, 0.55, -11.0), Vector3(1.2, 0.25, 3.0), mats["sofa"], root)
+	for plant_x in [-24.0, -18.0, 18.0, 26.0]:
+		_tree(Vector3(plant_x, 0.0, 18.0), root)
+		_potted_plant(root, Vector3(plant_x, 0.0, -20.0))
+
+	# Warm facade strips and practical exterior lights; point lights illuminate nearby surfaces.
+	for side in [-1.0, 1.0]:
+		_mesh_box("FacadeWarmLightStrip", Vector3(side * 12.8, 4.35, -10.95), Vector3(0.12, 0.12, 19.0), mats["warm_glow"], root)
+		_villa_point_light(root, Vector3(side * 10.0, 4.8, -12.0), 1.6, 8.0)
+		_villa_point_light(root, Vector3(side * 10.0, 8.0, -10.0), 1.2, 7.0)
+	_villa_point_light(root, Vector3(0, 3.4, -14.0), 2.0, 10.0)
+	_villa_point_light(root, Vector3(21.0, 2.2, 0.0), 1.4, 8.0)
+	_label_mesh("PERSONAL LUXURY VILLA", Vector3(0, 3.2, -11.3), root)
+
+func _villa_point_light(parent: Node3D, local_pos: Vector3, energy: float, range_value: float) -> void:
+	var light := OmniLight3D.new()
+	light.position = local_pos
+	light.light_color = Color(1.0, 0.72, 0.43)
+	light.light_energy = energy
+	light.omni_range = range_value
+	light.shadow_enabled = true
+	parent.add_child(light)
 
 func _build_house(center: Vector3, index: int) -> void:
 	var root := Node3D.new()
