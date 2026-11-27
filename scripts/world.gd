@@ -1,0 +1,315 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const PANEL_SCRIPT = preload("res://scripts/swing_panel.gd")
+
+var mats: Dictionary = {}
+
+func _ready() -> void:
+	_make_materials()
+	_make_environment()
+	_make_ground()
+	_make_roads()
+	_make_colony()
+	_make_street_furniture()
+	_spawn_player()
+	print("DESI-DM Colony 01 loaded: 500m x 500m blockout environment.")
+
+func _make_materials() -> void:
+	mats["ground"] = _mat(Color(0.31, 0.36, 0.25), 1.0)
+	mats["road"] = _mat(Color(0.105, 0.115, 0.12), 0.94)
+	mats["concrete"] = _mat(Color(0.48, 0.48, 0.45), 0.92)
+	mats["wall"] = _mat(Color(0.72, 0.66, 0.53), 0.9)
+	mats["white"] = _mat(Color(0.82, 0.81, 0.74), 0.82)
+	mats["brick"] = _mat(Color(0.48, 0.23, 0.16), 0.96)
+	mats["roof"] = _mat(Color(0.32, 0.29, 0.25), 0.9)
+	mats["glass"] = _mat(Color(0.12, 0.34, 0.43, 0.58), 0.18, true)
+	mats["metal"] = _mat(Color(0.18, 0.20, 0.21), 0.38)
+	mats["grass"] = _mat(Color(0.19, 0.31, 0.16), 1.0)
+	mats["paint_yellow"] = _mat(Color(0.92, 0.69, 0.16), 0.8)
+	mats["paint_white"] = _mat(Color(0.88, 0.88, 0.82), 0.8)
+	mats["wood"] = _mat(Color(0.30, 0.17, 0.09), 0.85)
+
+func _mat(color: Color, rough: float, transparent := false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	if transparent:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.metallic = 0.15
+	return m
+
+func _make_environment() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.16, 0.34, 0.58)
+	sky_mat.sky_horizon_color = Color(0.72, 0.78, 0.82)
+	sky_mat.ground_bottom_color = Color(0.16, 0.18, 0.15)
+	sky_mat.ground_horizon_color = Color(0.52, 0.55, 0.48)
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.66, 0.72)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_env.environment = env
+	add_child(world_env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _make_ground() -> void:
+	_static_box("Terrain_500m", Vector3(0, -0.7, 0), Vector3(500, 1.0, 500), mats["ground"])
+	# Low perimeter berm and rocky outcrops mark the current playable boundary.
+	for i in range(24):
+		var x := -238.0 + float(i) * 20.5
+		_rock(Vector3(x, -0.15, -238 + sin(float(i)) * 4.0), Vector3(4.0, 1.5, 3.0))
+		_rock(Vector3(x, -0.15, 238 + cos(float(i)) * 4.0), Vector3(4.5, 1.8, 3.5))
+
+func _make_roads() -> void:
+	# Main cross roads, connecting all four neighbourhood blocks.
+	_static_box("NorthSouth_MainRoad", Vector3(0, -0.12, 0), Vector3(13, 0.24, 500), mats["road"])
+	_static_box("EastWest_MainRoad", Vector3(0, -0.11, 0), Vector3(500, 0.22, 13), mats["road"])
+	# Secondary loop roads around the central blocks.
+	for z in [-165.0, 165.0]:
+		_static_box("SecondaryRoad", Vector3(0, -0.1, z), Vector3(500, 0.2, 8), mats["road"])
+	for x in [-165.0, 165.0]:
+		_static_box("SecondaryRoad", Vector3(x, -0.1, 0), Vector3(8, 0.2, 500), mats["road"])
+	# Sidewalk strips.
+	for x in [-8.2, 8.2, -169.8, -160.2, 160.2, 169.8]:
+		_static_box("Footpath", Vector3(x, 0.03, 0), Vector3(2.0, 0.18, 500), mats["concrete"])
+	for z in [-8.2, 8.2, -169.8, -160.2, 160.2, 169.8]:
+		_static_box("Footpath", Vector3(0, 0.03, z), Vector3(500, 0.18, 2.0), mats["concrete"])
+	# Broken white lane markings and crosswalks.
+	for i in range(25):
+		var z := -240.0 + float(i) * 20.0
+		_mesh_box("LaneDash", Vector3(0, 0.025, z), Vector3(0.16, 0.035, 7.0), mats["paint_white"])
+		var x := -240.0 + float(i) * 20.0
+		_mesh_box("LaneDash", Vector3(x, 0.025, 0), Vector3(7.0, 0.035, 0.16), mats["paint_white"])
+	for i in range(7):
+		var z := -6.0 + float(i) * 2.0
+		_mesh_box("Crosswalk", Vector3(-10.0, 0.04, z), Vector3(3.2, 0.04, 0.85), mats["paint_white"])
+		_mesh_box("Crosswalk", Vector3(10.0, 0.04, z), Vector3(3.2, 0.04, 0.85), mats["paint_white"])
+
+func _make_colony() -> void:
+	# Public facilities are placed on the main road for easy navigation.
+	_build_facility("CITY HOSPITAL", Vector3(-92, 0, -92), Vector2(42, 30), Color(0.83, 0.82, 0.75), "H")
+	_build_facility("POLICE STATION", Vector3(92, 0, -92), Vector2(34, 27), Color(0.70, 0.76, 0.82), "P")
+	_build_facility("PUBLIC SCHOOL", Vector3(-92, 0, 92), Vector2(42, 32), Color(0.78, 0.68, 0.50), "S")
+	_build_facility("COMMUNITY MARKET", Vector3(92, 0, 92), Vector2(38, 30), Color(0.76, 0.60, 0.44), "M")
+	# Residential plots in the four blocks; each has a boundary and a working gate.
+	var house_positions := [
+		Vector3(-205,0,-105), Vector3(-165,0,-105), Vector3(-205,0,-65), Vector3(-165,0,-65),
+		Vector3(165,0,-105), Vector3(205,0,-105), Vector3(165,0,-65), Vector3(205,0,-65),
+		Vector3(-205,0,65), Vector3(-165,0,65), Vector3(-205,0,105), Vector3(-165,0,105),
+		Vector3(165,0,65), Vector3(205,0,65), Vector3(165,0,105), Vector3(205,0,105),
+		Vector3(-115,0,-205), Vector3(-75,0,-205), Vector3(75,0,205), Vector3(115,0,205)
+	]
+	for i in range(house_positions.size()):
+		_build_house(house_positions[i], i)
+
+func _build_facility(title: String, center: Vector3, footprint: Vector2, color: Color, sign_text: String) -> void:
+	var root := Node3D.new()
+	root.name = title.replace(" ", "_")
+	root.position = center
+	add_child(root)
+	var w := footprint.x
+	var d := footprint.y
+	# Yard and boundary wall.
+	_mesh_box("FacilityYard", Vector3(0, 0.08, 0), Vector3(w + 12, 0.16, d + 12), mats["grass"], root)
+	_boundary(root, w + 10, d + 10, 1.4)
+	# Main shell, floor and roof. Front is toward negative Z.
+	_mesh_box("InteriorFloor", Vector3(0, 0.2, 0), Vector3(w, 0.4, d), mats["concrete"], root)
+	_mesh_box("BackWall", Vector3(0, 3.0, d * 0.5), Vector3(w, 5.6, 0.6), mats["white"], root)
+	_mesh_box("LeftWall", Vector3(-w * 0.5, 3.0, 0), Vector3(0.6, 5.6, d), mats["white"], root)
+	_mesh_box("RightWall", Vector3(w * 0.5, 3.0, 0), Vector3(0.6, 5.6, d), mats["white"], root)
+	_mesh_box("FrontLeft", Vector3(-w * 0.34, 3.0, -d * 0.5), Vector3(w * 0.32, 5.6, 0.6), mats["white"], root)
+	_mesh_box("FrontRight", Vector3(w * 0.34, 3.0, -d * 0.5), Vector3(w * 0.32, 5.6, 0.6), mats["white"], root)
+	_mesh_box("FrontHeader", Vector3(0, 5.35, -d * 0.5), Vector3(w * 0.36, 0.9, 0.6), mats["white"], root)
+	_mesh_box("Roof", Vector3(0, 5.9, 0), Vector3(w + 1, 0.5, d + 1), mats["roof"], root)
+	_mesh_box("SignBoard", Vector3(0, 6.5, -d * 0.5 - 0.35), Vector3(minf(w * 0.7, 15.0), 1.2, 0.25), mats["metal"], root)
+	_label_mesh(sign_text, Vector3(0, 6.5, -d * 0.5 - 0.51), root)
+	var door := _make_panel(root, Vector3(-0.8, 0.35, -d * 0.5 - 0.35), Vector3(1.6, 2.5, 0.16), Color(0.25,0.18,0.12), 100, "Entrance")
+	# Facility windows.
+	for wx in [-w * 0.3, 0.0, w * 0.3]:
+		_make_window(root, Vector3(wx, 3.0, -d * 0.5 - 0.33))
+	# Interior partitions and simple furnishings.
+	_mesh_box("InteriorPartition", Vector3(0, 2.0, 1.0), Vector3(0.25, 3.6, d * 0.35), mats["wall"], root)
+	for j in range(3):
+		_mesh_box("InteriorDesk", Vector3(-w * 0.22 + j * 4.0, 1.0, 3.0), Vector3(2.2, 1.8, 1.0), mats["wood"], root)
+	_mesh_box("ParkingApron", Vector3(0, 0.12, -d * 0.5 - 8.0), Vector3(w + 10, 0.2, 7.0), mats["concrete"], root)
+	_make_gate(root, Vector3(0, 0.0, -d * 0.5 - 13.0), w * 0.35)
+
+func _build_house(center: Vector3, index: int) -> void:
+	var root := Node3D.new()
+	root.name = "Residential_House_%02d" % index
+	root.position = center
+	add_child(root)
+	var w := 15.0 if index % 3 == 0 else 12.0
+	var d := 13.0 if index % 2 == 0 else 11.0
+	var wall_mat: Material = mats["wall"] if index % 2 == 0 else mats["brick"]
+	# Plot yard, raised plinth, floor, and a flat roof slab.
+	_mesh_box("PlotGround", Vector3(0, 0.06, 0), Vector3(22, 0.12, 22), mats["grass"], root)
+	_mesh_box("HousePlinth", Vector3(0, 0.28, 0), Vector3(w + 0.6, 0.5, d + 0.6), mats["concrete"], root)
+	_mesh_box("InteriorFloor", Vector3(0, 0.55, 0), Vector3(w, 0.12, d), mats["concrete"], root)
+	# Exterior walls leave a real doorway opening in the front wall.
+	_mesh_box("BackWall", Vector3(0, 2.25, d * 0.5), Vector3(w, 3.4, 0.35), wall_mat, root)
+	_mesh_box("LeftWall", Vector3(-w * 0.5, 2.25, 0), Vector3(0.35, 3.4, d), wall_mat, root)
+	_mesh_box("RightWall", Vector3(w * 0.5, 2.25, 0), Vector3(0.35, 3.4, d), wall_mat, root)
+	_mesh_box("FrontLeft", Vector3(-w * 0.32, 2.25, -d * 0.5), Vector3(w * 0.36, 3.4, 0.35), wall_mat, root)
+	_mesh_box("FrontRight", Vector3(w * 0.32, 2.25, -d * 0.5), Vector3(w * 0.36, 3.4, 0.35), wall_mat, root)
+	_mesh_box("FrontHeader", Vector3(0, 3.65, -d * 0.5), Vector3(w * 0.28, 0.6, 0.35), wall_mat, root)
+	_mesh_box("RoofSlab", Vector3(0, 4.05, 0), Vector3(w + 0.8, 0.35, d + 0.8), mats["roof"], root)
+	# Interior room divider, bedroom furniture and kitchen counter.
+	_mesh_box("RoomDivider", Vector3(w * 0.12, 1.8, 1.2), Vector3(0.18, 2.5, d * 0.48), mats["white"], root)
+	_mesh_box("BedBase", Vector3(-w * 0.22, 0.95, 2.2), Vector3(3.2, 0.65, 2.4), mats["wood"], root)
+	_mesh_box("BedMattress", Vector3(-w * 0.22, 1.35, 2.2), Vector3(3.0, 0.22, 2.2), mats["white"], root)
+	_mesh_box("KitchenCounter", Vector3(w * 0.27, 1.15, -2.8), Vector3(2.5, 1.2, 1.0), mats["wood"], root)
+	_mesh_box("DiningTable", Vector3(0, 1.0, -1.0), Vector3(1.8, 0.15, 1.2), mats["wood"], root)
+	# Door, windows and yard gate are interactive swing panels.
+	_make_panel(root, Vector3(-0.65, 0.62, -d * 0.5 - 0.2), Vector3(1.3, 2.25, 0.14), Color(0.25,0.15,0.08), 100, "Main door")
+	_make_window(root, Vector3(-w * 0.25, 2.45, -d * 0.5 - 0.2))
+	_make_window(root, Vector3(w * 0.25, 2.45, -d * 0.5 - 0.2))
+	_boundary(root, 21.0, 21.0, 1.0)
+	_make_gate(root, Vector3(0, 0.0, -11.0), 3.2)
+	# Drain and stone details at the edge of the plot.
+	_mesh_box("DrainChannel", Vector3(0, 0.12, -11.4), Vector3(21, 0.12, 0.45), mats["metal"], root)
+	for s in [-1.0, 1.0]:
+		_rock(Vector3(s * 8.0, 0.35, 8.5), Vector3(0.7, 0.55, 0.8), root)
+		_tree(Vector3(s * 7.0, 0.0, 7.0), root)
+
+func _boundary(root: Node3D, width: float, depth: float, height: float) -> void:
+	var t := 0.25
+	_mesh_box("BoundaryBack", Vector3(0, height * 0.5, depth * 0.5), Vector3(width, height, t), mats["white"], root)
+	_mesh_box("BoundaryLeft", Vector3(-width * 0.5, height * 0.5, 0), Vector3(t, height, depth), mats["white"], root)
+	_mesh_box("BoundaryRight", Vector3(width * 0.5, height * 0.5, 0), Vector3(t, height, depth), mats["white"], root)
+
+func _make_gate(root: Node3D, local_pos: Vector3, opening: float) -> void:
+	_mesh_box("GatePostLeft", local_pos + Vector3(-opening * 0.5 - 0.25, 1.1, 0), Vector3(0.5, 2.2, 0.5), mats["concrete"], root)
+	_mesh_box("GatePostRight", local_pos + Vector3(opening * 0.5 + 0.25, 1.1, 0), Vector3(0.5, 2.2, 0.5), mats["concrete"], root)
+	var gate := _make_panel(root, local_pos + Vector3(-opening * 0.5, 0.0, 0.0), Vector3(opening, 1.8, 0.16), Color(0.16,0.19,0.2), 105, "Gate")
+	for i in range(7):
+		_mesh_box("GateBar", Vector3(opening * (float(i) / 6.0), 0.95, 0.0), Vector3(0.09, 1.7, 0.18), mats["metal"], gate)
+
+func _make_window(root: Node3D, local_pos: Vector3) -> void:
+	_mesh_box("WindowFrame", local_pos + Vector3(0, 0, -0.04), Vector3(1.65, 1.15, 0.16), mats["metal"], root)
+	var window := _make_panel(root, local_pos + Vector3(-0.72, -0.53, -0.13), Vector3(0.72, 1.05, 0.07), Color(0.18,0.42,0.52,0.72), 70, "Window")
+	window.open_angle_degrees = 65
+	_mesh_box("WindowSill", local_pos + Vector3(0, -0.62, -0.12), Vector3(1.9, 0.12, 0.32), mats["white"], root)
+
+func _make_panel(root: Node3D, pos: Vector3, size: Vector3, color: Color, angle: float, panel_label: String) -> SwingPanel:
+	var panel := SwingPanel.new()
+	panel.position = pos
+	panel.panel_size = size
+	panel.panel_color = color
+	panel.open_angle_degrees = angle
+	panel.label = panel_label
+	root.add_child(panel)
+	return panel
+
+func _make_street_furniture() -> void:
+	for z in range(-220, 221, 55):
+		_lamp(Vector3(11.5, 0, float(z)))
+		_lamp(Vector3(-11.5, 0, float(z)))
+	for x in range(-220, 221, 55):
+		_lamp(Vector3(float(x), 0, 11.5))
+		_lamp(Vector3(float(x), 0, -11.5))
+	for z in [-145.0, -110.0, 110.0, 145.0]:
+		for x in [-145.0, 145.0]:
+			_tree(Vector3(x, 0, z))
+	# Small planted traffic islands and scattered stones.
+	_mesh_box("CentralTrafficIsland", Vector3(0, 0.15, 0), Vector3(3.0, 0.3, 3.0), mats["concrete"])
+	_tree(Vector3(0, 0, 0))
+	for i in range(55):
+		var px := randf_range(-245.0, 245.0)
+		var pz := randf_range(-245.0, 245.0)
+		if absf(px) > 18.0 and absf(pz) > 18.0:
+			_rock(Vector3(px, 0.0, pz), Vector3(randf_range(0.25,0.8), randf_range(0.2,0.6), randf_range(0.25,0.8)))
+
+func _lamp(pos: Vector3) -> void:
+	_static_box("StreetLampPole", pos + Vector3(0, 3.0, 0), Vector3(0.14, 6.0, 0.14), mats["metal"])
+	_mesh_box("LampArm", pos + Vector3(0.8, 5.7, 0), Vector3(1.7, 0.12, 0.12), mats["metal"])
+	_mesh_box("LampHead", pos + Vector3(1.55, 5.6, 0), Vector3(0.55, 0.18, 0.35), mats["paint_yellow"])
+
+func _tree(pos: Vector3, parent: Node3D = null) -> void:
+	var holder := Node3D.new()
+	holder.position = pos
+	if parent == null:
+		add_child(holder)
+	else:
+		parent.add_child(holder)
+	_mesh_box("TreeTrunk", Vector3(0, 1.3, 0), Vector3(0.45, 2.6, 0.45), mats["wood"], holder)
+	var crown := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.9
+	sphere.height = 3.8
+	crown.mesh = sphere
+	crown.position = Vector3(0, 3.4, 0)
+	crown.material_override = mats["grass"]
+	holder.add_child(crown)
+
+func _rock(pos: Vector3, size: Vector3, parent: Node3D = null) -> void:
+	var mesh := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	mesh.mesh = sphere
+	mesh.scale = size
+	mesh.position = pos
+	mesh.material_override = mats["concrete"]
+	if parent == null:
+		add_child(mesh)
+	else:
+		parent.add_child(mesh)
+
+func _label_mesh(_text_value: String, _pos: Vector3, _parent: Node3D) -> void:
+	# Sign geometry is present; readable 3D text will be added with the final font/asset pass.
+	pass
+
+func _mesh_box(name_value: String, pos: Vector3, size: Vector3, material: Material, parent: Node3D = null) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = name_value
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	mesh_instance.position = pos
+	mesh_instance.material_override = material
+	if parent == null:
+		add_child(mesh_instance)
+	else:
+		parent.add_child(mesh_instance)
+	return mesh_instance
+
+func _static_box(name_value: String, pos: Vector3, size: Vector3, material: Material) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = name_value
+	body.position = pos
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+	return body
+
+func _spawn_player() -> void:
+	var player := CharacterBody3D.new()
+	player.set_script(PLAYER_SCRIPT)
+	player.name = "Player"
+	player.position = Vector3(0, 0.2, 24)
+	add_child(player)
+
+func minf(a: float, b: float) -> float:
+	return minf(a, b)
