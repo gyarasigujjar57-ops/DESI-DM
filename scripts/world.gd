@@ -133,7 +133,7 @@ func _build_facility(title: String, center: Vector3, footprint: Vector2, color: 
 	_mesh_box("FrontRight", Vector3(w * 0.34, 3.0, -d * 0.5), Vector3(w * 0.32, 5.6, 0.6), mats["white"], root)
 	_mesh_box("FrontHeader", Vector3(0, 5.35, -d * 0.5), Vector3(w * 0.36, 0.9, 0.6), mats["white"], root)
 	_mesh_box("Roof", Vector3(0, 5.9, 0), Vector3(w + 1, 0.5, d + 1), mats["roof"], root)
-	_mesh_box("SignBoard", Vector3(0, 6.5, -d * 0.5 - 0.35), Vector3(minf(w * 0.7, 15.0), 1.2, 0.25), mats["metal"], root)
+	_mesh_box("SignBoard", Vector3(0, 6.5, -d * 0.5 - 0.35), Vector3(min(w * 0.7, 15.0), 1.2, 0.25), mats["metal"], root)
 	_label_mesh(sign_text, Vector3(0, 6.5, -d * 0.5 - 0.51), root)
 	var door := _make_panel(root, Vector3(-0.8, 0.35, -d * 0.5 - 0.35), Vector3(1.6, 2.5, 0.16), Color(0.25,0.18,0.12), 100, "Entrance")
 	# Facility windows.
@@ -268,22 +268,38 @@ func _rock(pos: Vector3, size: Vector3, parent: Node3D = null) -> void:
 	else:
 		parent.add_child(mesh)
 
-func _label_mesh(_text_value: String, _pos: Vector3, _parent: Node3D) -> void:
-	# Sign geometry is present; readable 3D text will be added with the final font/asset pass.
-	pass
+func _label_mesh(text_value: String, pos: Vector3, parent: Node3D) -> void:
+	var label := Label3D.new()
+	label.text = text_value
+	label.position = pos
+	label.font_size = 48
+	label.outline_size = 10
+	label.modulate = Color(1.0, 0.92, 0.55)
+	label.pixel_size = 0.012
+	parent.add_child(label)
 
 func _mesh_box(name_value: String, pos: Vector3, size: Vector3, material: Material, parent: Node3D = null) -> MeshInstance3D:
+	# Visual mesh and matching collision are grouped together so walls, props and furniture
+	# have physical presence instead of being decorative pictures.
+	var body := StaticBody3D.new()
+	body.name = name_value + "_Physics"
+	body.position = pos
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = name_value
 	var box := BoxMesh.new()
 	box.size = size
 	mesh_instance.mesh = box
-	mesh_instance.position = pos
 	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
 	if parent == null:
-		add_child(mesh_instance)
+		add_child(body)
 	else:
-		parent.add_child(mesh_instance)
+		parent.add_child(body)
 	return mesh_instance
 
 func _static_box(name_value: String, pos: Vector3, size: Vector3, material: Material) -> StaticBody3D:
@@ -311,5 +327,3 @@ func _spawn_player() -> void:
 	player.position = Vector3(0, 0.2, 24)
 	add_child(player)
 
-func minf(a: float, b: float) -> float:
-	return minf(a, b)

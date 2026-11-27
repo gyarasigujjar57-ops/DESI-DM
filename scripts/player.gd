@@ -11,8 +11,65 @@ var _touching := false
 var _last_touch := Vector2.ZERO
 
 func _ready() -> void:
+	_ensure_input_actions()
 	_build_body()
+	_build_mobile_controls()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _ensure_input_actions() -> void:
+	var bindings := {
+		"move_forward": KEY_W,
+		"move_back": KEY_S,
+		"move_left": KEY_A,
+		"move_right": KEY_D
+	}
+	for action_name in bindings:
+		if not InputMap.has_action(action_name):
+			InputMap.add_action(action_name)
+		var key_event := InputEventKey.new()
+		key_event.physical_keycode = bindings[action_name]
+		InputMap.action_add_event(action_name, key_event)
+
+func _build_mobile_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "MobileControls"
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+	_add_hold_button(root, "▲", "move_forward", 24, -214, 94, -144)
+	_add_hold_button(root, "▼", "move_back", 94, -144, 164, -74)
+	_add_hold_button(root, "◀", "move_left", 24, -144, 94, -74)
+	_add_hold_button(root, "▶", "move_right", 164, -144, 234, -74)
+	var use_button := Button.new()
+	use_button.text = "USE"
+	use_button.custom_minimum_size = Vector2(84, 72)
+	use_button.anchor_left = 1.0
+	use_button.anchor_top = 1.0
+	use_button.anchor_right = 1.0
+	use_button.anchor_bottom = 1.0
+	use_button.offset_left = -112
+	use_button.offset_top = -124
+	use_button.offset_right = -28
+	use_button.offset_bottom = -52
+	root.add_child(use_button)
+	use_button.pressed.connect(_try_interact)
+
+func _add_hold_button(root: Control, caption: String, action_name: String, left: float, top: float, right: float, bottom: float) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(70, 70)
+	button.anchor_left = 0.0
+	button.anchor_top = 1.0
+	button.anchor_right = 0.0
+	button.anchor_bottom = 1.0
+	button.offset_left = left
+	button.offset_top = top
+	button.offset_right = right
+	button.offset_bottom = bottom
+	root.add_child(button)
+	button.button_down.connect(func() -> void: Input.action_press(action_name))
+	button.button_up.connect(func() -> void: Input.action_release(action_name))
 
 func _build_body() -> void:
 	var capsule := CapsuleMesh.new()
