@@ -251,6 +251,8 @@ func _build_luxury_villa(center: Vector3) -> void:
 		_tree(Vector3(plant_x, 0.0, 18.0), root)
 		_potted_plant(root, Vector3(plant_x, 0.0, -20.0))
 
+	_add_villa_architecture_and_interiors(root)
+
 	# Warm facade strips and practical exterior lights; point lights illuminate nearby surfaces.
 	for side in [-1.0, 1.0]:
 		_mesh_box("FacadeWarmLightStrip", Vector3(side * 12.8, 4.35, -10.95), Vector3(0.12, 0.12, 19.0), mats["warm_glow"], root)
@@ -259,6 +261,90 @@ func _build_luxury_villa(center: Vector3) -> void:
 	_villa_point_light(root, Vector3(0, 3.4, -14.0), 2.0, 10.0)
 	_villa_point_light(root, Vector3(21.0, 2.2, 0.0), 1.4, 8.0)
 	_label_mesh("PERSONAL LUXURY VILLA", Vector3(0, 3.2, -11.3), root)
+
+
+func _add_villa_architecture_and_interiors(root: Node3D) -> void:
+	# Architectural depth: layered facade bands, reveals, sills, soffits and stone paving.
+	for side in [-1.0, 1.0]:
+		_mesh_box("VillaFacadeVerticalStone", Vector3(side * 13.65, 2.15, -10.98), Vector3(0.28, 4.1, 0.24), mats["lux_trim"], root)
+		_mesh_box("UpperWindowSill", Vector3(side * 6.9, 4.72, -10.58), Vector3(5.0, 0.16, 0.55), mats["lux_stone"], root)
+		_mesh_box("LowerWindowSill", Vector3(side * 6.9, 0.92, -11.10), Vector3(5.0, 0.16, 0.55), mats["lux_stone"], root)
+		_mesh_box("BalconyPlanter", Vector3(side * 9.0, 4.85, -14.9), Vector3(2.6, 0.48, 0.65), mats["lux_stone"], root)
+		for p in range(5):
+			_potted_plant(root, Vector3(side * (8.0 + float(p) * 0.48), 5.1, -14.9))
+	# A real stair flight links the ground floor to the upper floor.
+	for i in range(14):
+		var step_height := 0.22 + float(i) * 0.235
+		var step_z := 7.0 - float(i) * 0.72
+		_mesh_box("StairTread_%02d" % i, Vector3(1.2, step_height, step_z), Vector3(2.7, 0.22, 0.82), mats["lux_stone"], root)
+	_mesh_box("StairLanding", Vector3(1.2, 3.55, -3.4), Vector3(3.0, 0.22, 2.0), mats["lux_stone"], root)
+	_mesh_box("StairSideStringerLeft", Vector3(-0.22, 2.0, 1.8), Vector3(0.18, 4.0, 11.0), mats["lux_dark"], root)
+	_mesh_box("StairSideStringerRight", Vector3(2.62, 2.0, 1.8), Vector3(0.18, 4.0, 11.0), mats["lux_dark"], root)
+	for rail_x in [-0.22, 2.62]:
+		_mesh_box("StairHandrail", Vector3(rail_x, 3.35, 1.6), Vector3(0.12, 0.12, 10.5), mats["lux_trim"], root)
+	# Ground-floor room divisions, skirting and ceiling coves.
+	_mesh_box("LivingRoomRug", Vector3(-5.0, 0.49, -3.2), Vector3(8.0, 0.05, 6.0), mats["fabric"], root)
+	_mesh_box("LivingRoomCeilingCove", Vector3(-5.0, 3.75, -2.0), Vector3(9.0, 0.12, 8.0), mats["cream"], root)
+	_mesh_box("DiningRoomFeatureWall", Vector3(7.0, 2.0, 4.6), Vector3(0.22, 3.5, 8.0), mats["lux_stone"], root)
+	_mesh_box("KitchenTallCabinet", Vector3(11.2, 2.0, 7.5), Vector3(1.0, 3.0, 3.5), mats["wood"], root)
+	_mesh_box("KitchenIslandTop", Vector3(7.0, 1.78, 6.0), Vector3(5.3, 0.14, 2.0), mats["cream"], root)
+	_mesh_box("KitchenSink", Vector3(10.0, 1.88, 8.9), Vector3(1.0, 0.08, 0.48), mats["screen"], root)
+	_mesh_box("KitchenHob", Vector3(8.0, 1.89, 8.9), Vector3(1.2, 0.06, 0.55), mats["lux_dark"], root)
+	for burner_x in [7.65, 8.35]:
+		for burner_z in [8.75, 9.05]:
+			_mesh_box("CooktopBurner", Vector3(burner_x, 1.94, burner_z), Vector3(0.22, 0.04, 0.22), mats["metal"], root)
+	for chair_x in [3.2, 6.8]:
+		for chair_z in [-3.3, -0.7]:
+			_mesh_box("DiningChairSeat", Vector3(chair_x, 1.05, chair_z), Vector3(0.9, 0.16, 0.9), mats["sofa"], root)
+			_mesh_box("DiningChairBack", Vector3(chair_x, 1.65, chair_z + 0.38), Vector3(0.9, 1.1, 0.16), mats["wood"], root)
+	# Ground-floor powder room with recognisable sanitary fittings.
+	_mesh_box("PowderRoomPartition", Vector3(-11.0, 1.8, 4.0), Vector3(5.5, 3.0, 0.18), mats["cream"], root)
+	_mesh_box("PowderRoomVanity", Vector3(-11.0, 1.0, 6.7), Vector3(2.2, 1.7, 1.0), mats["lux_stone"], root)
+	_mesh_box("PowderRoomMirror", Vector3(-11.0, 2.5, 7.22), Vector3(1.5, 1.5, 0.08), mats["glass"], root)
+	_mesh_box("PowderRoomToiletBase", Vector3(-10.0, 0.8, 2.4), Vector3(0.9, 0.8, 1.2), mats["cream"], root)
+	_mesh_box("PowderRoomToiletTank", Vector3(-10.0, 1.45, 2.85), Vector3(0.85, 0.8, 0.28), mats["white"], root)
+	# Upper floor: partitions create separate master bedroom, guest bedroom, gaming room and bath.
+	_mesh_box("UpperBedroomDividerA", Vector3(0.0, 6.3, 0.0), Vector3(0.18, 3.6, 8.0), mats["cream"], root)
+	_mesh_box("UpperBedroomDividerB", Vector3(5.2, 6.3, -2.0), Vector3(8.0, 3.6, 0.18), mats["cream"], root)
+	_mesh_box("UpperBathDivider", Vector3(-8.2, 6.3, -3.8), Vector3(0.18, 3.6, 7.0), mats["cream"], root)
+	_mesh_box("MasterBedHeadboard", Vector3(-7.0, 6.25, 4.2), Vector3(4.4, 1.8, 0.22), mats["wood"], root)
+	_mesh_box("MasterBedDuvet", Vector3(-7.0, 5.92, 2.0), Vector3(3.8, 0.18, 2.6), mats["sofa"], root)
+	_mesh_box("MasterBedPillowLeft", Vector3(-7.9, 6.08, 3.0), Vector3(1.2, 0.18, 0.55), mats["cream"], root)
+	_mesh_box("MasterBedPillowRight", Vector3(-6.1, 6.08, 3.0), Vector3(1.2, 0.18, 0.55), mats["cream"], root)
+	_mesh_box("MasterWardrobe", Vector3(-11.0, 6.9, 7.0), Vector3(3.0, 2.8, 1.0), mats["wood"], root)
+	_mesh_box("GuestBedBase", Vector3(8.0, 5.25, -7.0), Vector3(3.2, 0.55, 2.4), mats["wood"], root)
+	_mesh_box("GuestBedMattress", Vector3(8.0, 5.58, -7.0), Vector3(3.0, 0.2, 2.2), mats["sofa"], root)
+	_mesh_box("GuestWardrobe", Vector3(11.5, 6.6, -7.0), Vector3(1.2, 2.6, 3.0), mats["wood"], root)
+	_mesh_box("GamingPC", Vector3(8.9, 5.9, 3.0), Vector3(0.42, 0.9, 0.55), mats["lux_dark"], root)
+	_mesh_box("GamingKeyboard", Vector3(7.0, 5.98, 3.35), Vector3(1.0, 0.06, 0.32), mats["metal"], root)
+	_mesh_box("GamingChairSeat", Vector3(7.0, 5.5, 1.2), Vector3(1.0, 0.25, 1.0), mats["lux_dark"], root)
+	_mesh_box("GamingChairBack", Vector3(7.0, 6.2, 1.65), Vector3(1.0, 1.2, 0.22), mats["lux_dark"], root)
+	_mesh_box("UpperBathFloor", Vector3(-10.5, 4.62, -6.0), Vector3(4.5, 0.12, 5.0), mats["lux_stone"], root)
+	_mesh_box("UpperBathShowerGlass", Vector3(-12.0, 6.0, -5.0), Vector3(0.08, 2.7, 3.0), mats["glass"], root)
+	_mesh_box("UpperBathVanity", Vector3(-10.5, 5.45, -7.6), Vector3(2.2, 1.5, 0.8), mats["cream"], root)
+	_mesh_box("UpperBathMirror", Vector3(-10.5, 6.65, -7.18), Vector3(1.5, 1.5, 0.08), mats["glass"], root)
+	_mesh_box("UpperBathToilet", Vector3(-9.2, 5.1, -4.3), Vector3(0.8, 0.9, 1.0), mats["cream"], root)
+	# Decorative ceiling fixtures and warm pools of light in the rooms.
+	for p in [Vector3(-5.0, 3.55, -2.0), Vector3(7.0, 3.55, -2.0), Vector3(-7.0, 8.25, 2.0), Vector3(7.0, 8.25, 3.0), Vector3(8.0, 8.25, -7.0)]:
+		_mesh_box("RecessedCeilingLight", p, Vector3(0.7, 0.08, 0.7), mats["warm_glow"], root)
+		_villa_point_light(root, p + Vector3(0, -0.45, 0), 0.85, 6.5)
+	_mesh_box("LivingPendantStem", Vector3(-5.0, 3.1, -2.0), Vector3(0.08, 0.7, 0.08), mats["lux_trim"], root)
+	_mesh_box("LivingPendantShade", Vector3(-5.0, 2.7, -2.0), Vector3(1.0, 0.18, 1.0), mats["warm_glow"], root)
+	# Garden path lights, pool underwater lights and a layered planting bed.
+	for x in [-5.0, 0.0, 5.0]:
+		for z in [-22.0, -18.0]:
+			_mesh_box("GardenPathPaver", Vector3(x, 0.22, z), Vector3(2.2, 0.12, 1.6), mats["lux_stone"], root)
+			_villa_point_light(root, Vector3(x, 0.8, z), 0.35, 3.5)
+	for z in [-5.0, 0.0, 5.0]:
+		_villa_point_light(root, Vector3(16.0, 0.55, z), 0.55, 4.0)
+	_mesh_box("GardenRaisedPlanter", Vector3(-21.0, 0.5, 1.0), Vector3(7.0, 0.9, 14.0), mats["terracotta"], root)
+	for z in [-4.0, 0.0, 4.0]:
+		_potted_plant(root, Vector3(-21.0, 1.0, z))
+	# External utility details: rainwater downpipes, AC condenser and roof tank base.
+	for side in [-1.0, 1.0]:
+		_mesh_box("RainwaterDownpipe", Vector3(side * 13.85, 2.1, 9.5), Vector3(0.12, 4.1, 0.12), mats["metal"], root)
+	_mesh_box("ACOutdoorUnit", Vector3(11.5, 1.2, 10.0), Vector3(1.8, 1.1, 0.8), mats["metal"], root)
+	_mesh_box("RoofTankPlinth", Vector3(8.0, 8.9, 6.0), Vector3(2.8, 0.35, 2.8), mats["lux_stone"], root)
 
 func _villa_point_light(parent: Node3D, local_pos: Vector3, energy: float, range_value: float) -> void:
 	var light := OmniLight3D.new()
