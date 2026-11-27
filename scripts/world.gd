@@ -29,6 +29,14 @@ func _make_materials() -> void:
 	mats["paint_yellow"] = _mat(Color(0.92, 0.69, 0.16), 0.8)
 	mats["paint_white"] = _mat(Color(0.88, 0.88, 0.82), 0.8)
 	mats["wood"] = _mat(Color(0.30, 0.17, 0.09), 0.85)
+	mats["peach"] = _mat(Color(0.72, 0.39, 0.25), 0.88)
+	mats["sand"] = _mat(Color(0.68, 0.56, 0.39), 0.92)
+	mats["terracotta"] = _mat(Color(0.39, 0.16, 0.10), 0.96)
+	mats["trim"] = _mat(Color(0.20, 0.22, 0.22), 0.52)
+	mats["cream"] = _mat(Color(0.78, 0.68, 0.51), 0.9)
+	mats["leaf"] = _mat(Color(0.10, 0.25, 0.11), 1.0)
+	mats["fabric"] = _mat(Color(0.48, 0.23, 0.18), 0.95)
+	mats["ceramic"] = _mat(Color(0.42, 0.24, 0.16), 0.78)
 
 func _mat(color: Color, rough: float, transparent := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -153,36 +161,97 @@ func _build_house(center: Vector3, index: int) -> void:
 	add_child(root)
 	var w := 15.0 if index % 3 == 0 else 12.0
 	var d := 13.0 if index % 2 == 0 else 11.0
-	var wall_mat: Material = mats["wall"] if index % 2 == 0 else mats["brick"]
-	# Plot yard, raised plinth, floor, and a flat roof slab.
+	var wall_mat: Material = mats["sand"] if index % 4 == 0 else (mats["peach"] if index % 4 == 1 else (mats["cream"] if index % 4 == 2 else mats["brick"]))
+	var accent_mat: Material = mats["terracotta"] if index % 2 == 0 else mats["trim"]
+
+	# Plot, raised stone plinth and floor.
 	_mesh_box("PlotGround", Vector3(0, 0.06, 0), Vector3(22, 0.12, 22), mats["grass"], root)
-	_mesh_box("HousePlinth", Vector3(0, 0.28, 0), Vector3(w + 0.6, 0.5, d + 0.6), mats["concrete"], root)
-	_mesh_box("InteriorFloor", Vector3(0, 0.55, 0), Vector3(w, 0.12, d), mats["concrete"], root)
-	# Exterior walls leave a real doorway opening in the front wall.
+	_mesh_box("StonePlinth", Vector3(0, 0.28, 0), Vector3(w + 0.8, 0.5, d + 0.8), mats["concrete"], root)
+	_mesh_box("InteriorFloor", Vector3(0, 0.55, 0), Vector3(w, 0.12, d), mats["cream"], root)
+
+	# Four walls with a real front entrance opening.
 	_mesh_box("BackWall", Vector3(0, 2.25, d * 0.5), Vector3(w, 3.4, 0.35), wall_mat, root)
 	_mesh_box("LeftWall", Vector3(-w * 0.5, 2.25, 0), Vector3(0.35, 3.4, d), wall_mat, root)
 	_mesh_box("RightWall", Vector3(w * 0.5, 2.25, 0), Vector3(0.35, 3.4, d), wall_mat, root)
 	_mesh_box("FrontLeft", Vector3(-w * 0.32, 2.25, -d * 0.5), Vector3(w * 0.36, 3.4, 0.35), wall_mat, root)
 	_mesh_box("FrontRight", Vector3(w * 0.32, 2.25, -d * 0.5), Vector3(w * 0.36, 3.4, 0.35), wall_mat, root)
 	_mesh_box("FrontHeader", Vector3(0, 3.65, -d * 0.5), Vector3(w * 0.28, 0.6, 0.35), wall_mat, root)
-	_mesh_box("RoofSlab", Vector3(0, 4.05, 0), Vector3(w + 0.8, 0.35, d + 0.8), mats["roof"], root)
-	# Interior room divider, bedroom furniture and kitchen counter.
-	_mesh_box("RoomDivider", Vector3(w * 0.12, 1.8, 1.2), Vector3(0.18, 2.5, d * 0.48), mats["white"], root)
-	_mesh_box("BedBase", Vector3(-w * 0.22, 0.95, 2.2), Vector3(3.2, 0.65, 2.4), mats["wood"], root)
-	_mesh_box("BedMattress", Vector3(-w * 0.22, 1.35, 2.2), Vector3(3.0, 0.22, 2.2), mats["white"], root)
+
+	# Painted facade bands, corner trims and roof parapet break up the plain box silhouette.
+	_mesh_box("FrontLowerAccent", Vector3(0, 0.95, -d * 0.5 - 0.20), Vector3(w - 0.5, 0.22, 0.10), accent_mat, root)
+	_mesh_box("FrontTopBand", Vector3(0, 3.78, -d * 0.5 - 0.22), Vector3(w + 0.15, 0.20, 0.20), mats["cream"], root)
+	for side in [-1.0, 1.0]:
+		_mesh_box("FacadeCornerTrim", Vector3(side * (w * 0.5 - 0.18), 2.2, -d * 0.5 - 0.22), Vector3(0.18, 3.2, 0.16), accent_mat, root)
+	_mesh_box("RoofSlab", Vector3(0, 4.05, 0), Vector3(w + 1.0, 0.35, d + 1.0), mats["roof"], root)
+	_mesh_box("ParapetFront", Vector3(0, 4.52, -d * 0.5), Vector3(w + 0.9, 0.65, 0.35), accent_mat, root)
+	_mesh_box("ParapetBack", Vector3(0, 4.52, d * 0.5), Vector3(w + 0.9, 0.65, 0.35), accent_mat, root)
+	_mesh_box("ParapetLeft", Vector3(-w * 0.5, 4.52, 0), Vector3(0.35, 0.65, d + 0.6), accent_mat, root)
+	_mesh_box("ParapetRight", Vector3(w * 0.5, 4.52, 0), Vector3(0.35, 0.65, d + 0.6), accent_mat, root)
+
+	# Front porch: shaded canopy, columns, tiled steps and a detailed timber door.
+	_mesh_box("PorchCanopy", Vector3(0, 3.15, -d * 0.5 - 1.25), Vector3(5.8, 0.24, 2.8), mats["roof"], root)
+	for side in [-1.0, 1.0]:
+		_mesh_box("PorchColumn", Vector3(side * 2.55, 1.65, -d * 0.5 - 2.35), Vector3(0.32, 3.0, 0.32), mats["cream"], root)
+		_mesh_box("ColumnBase", Vector3(side * 2.55, 0.25, -d * 0.5 - 2.35), Vector3(0.55, 0.30, 0.55), mats["terracotta"], root)
+	_mesh_box("EntranceStep1", Vector3(0, 0.25, -d * 0.5 - 1.0), Vector3(3.2, 0.25, 1.0), mats["concrete"], root)
+	_mesh_box("EntranceStep2", Vector3(0, 0.12, -d * 0.5 - 1.65), Vector3(3.6, 0.18, 0.55), mats["cream"], root)
+	var door := _make_panel(root, Vector3(-0.65, 0.62, -d * 0.5 - 0.2), Vector3(1.3, 2.25, 0.14), Color(0.24, 0.12, 0.055), 100, "Main door")
+	for py in [0.35, 1.05, 1.72]:
+		_mesh_box("DoorInsetPanel", Vector3(0, py, -0.09), Vector3(0.82, 0.42, 0.035), mats["wood"], door)
+	_mesh_box("DoorHandle", Vector3(0.48, 1.05, -0.13), Vector3(0.07, 0.22, 0.08), mats["paint_yellow"], door)
+
+	# Windows have deep reveals, metal frames, sills and visible security grilles.
+	_make_window(root, Vector3(-w * 0.27, 2.45, -d * 0.5 - 0.2))
+	_make_window(root, Vector3(w * 0.27, 2.45, -d * 0.5 - 0.2))
+	for wx in [-w * 0.27, w * 0.27]:
+		for gx in [-0.48, -0.16, 0.16, 0.48]:
+			_mesh_box("WindowSecurityGrille", Vector3(wx + gx, 2.45, -d * 0.5 - 0.42), Vector3(0.045, 1.12, 0.06), mats["metal"], root)
+		_mesh_box("WindowGrilleCrossbar", Vector3(wx, 2.45, -d * 0.5 - 0.43), Vector3(1.05, 0.05, 0.06), mats["metal"], root)
+
+	# Interior: room divider, bed, bedding, wardrobe, kitchen counter, sink and dining set.
+	_mesh_box("RoomDivider", Vector3(w * 0.12, 1.8, 1.2), Vector3(0.18, 2.5, d * 0.48), mats["cream"], root)
+	_mesh_box("BedroomBedBase", Vector3(-w * 0.22, 0.95, 2.2), Vector3(3.2, 0.65, 2.4), mats["wood"], root)
+	_mesh_box("BedMattress", Vector3(-w * 0.22, 1.35, 2.2), Vector3(3.0, 0.22, 2.2), mats["fabric"], root)
+	_mesh_box("BedPillow", Vector3(-w * 0.22, 1.50, 1.35), Vector3(1.0, 0.18, 0.55), mats["cream"], root)
+	_mesh_box("Wardrobe", Vector3(-w * 0.40, 1.65, 4.4), Vector3(1.5, 2.2, 0.8), mats["wood"], root)
 	_mesh_box("KitchenCounter", Vector3(w * 0.27, 1.15, -2.8), Vector3(2.5, 1.2, 1.0), mats["wood"], root)
+	_mesh_box("KitchenWorktop", Vector3(w * 0.27, 1.80, -2.8), Vector3(2.65, 0.12, 1.08), mats["trim"], root)
 	_mesh_box("DiningTable", Vector3(0, 1.0, -1.0), Vector3(1.8, 0.15, 1.2), mats["wood"], root)
-	# Door, windows and yard gate are interactive swing panels.
-	_make_panel(root, Vector3(-0.65, 0.62, -d * 0.5 - 0.2), Vector3(1.3, 2.25, 0.14), Color(0.25,0.15,0.08), 100, "Main door")
-	_make_window(root, Vector3(-w * 0.25, 2.45, -d * 0.5 - 0.2))
-	_make_window(root, Vector3(w * 0.25, 2.45, -d * 0.5 - 0.2))
+	for dx in [-0.65, 0.65]:
+		for dz in [-0.35, 0.35]:
+			_mesh_box("DiningTableLeg", Vector3(dx, 0.55, -1.0 + dz), Vector3(0.10, 0.8, 0.10), mats["wood"], root)
+
+	# Yard boundary, sliding-style metal gate, drain cover, plants and roof water tank.
 	_boundary(root, 21.0, 21.0, 1.0)
 	_make_gate(root, Vector3(0, 0.0, -11.0), 3.2)
-	# Drain and stone details at the edge of the plot.
 	_mesh_box("DrainChannel", Vector3(0, 0.12, -11.4), Vector3(21, 0.12, 0.45), mats["metal"], root)
-	for s in [-1.0, 1.0]:
-		_rock(Vector3(s * 8.0, 0.35, 8.5), Vector3(0.7, 0.55, 0.8), root)
-		_tree(Vector3(s * 7.0, 0.0, 7.0), root)
+	_mesh_box("RoofWaterTank", Vector3(w * 0.30, 5.35, d * 0.22), Vector3(1.8, 1.3, 1.8), mats["trim"], root)
+	_mesh_box("HouseNumberPlate", Vector3(w * 0.36, 2.7, -d * 0.5 - 0.25), Vector3(0.9, 0.5, 0.10), mats["metal"], root)
+	_label_mesh("%02d" % (index + 1), Vector3(w * 0.36, 2.7, -d * 0.5 - 0.32), root)
+	for side in [-1.0, 1.0]:
+		_rock(Vector3(side * 8.0, 0.35, 8.5), Vector3(0.7, 0.55, 0.8), root)
+		_tree(Vector3(side * 7.0, 0.0, 7.0), root)
+		_potted_plant(root, Vector3(side * 3.8, 0.0, -d * 0.5 - 2.0))
+	_mesh_box("WallLight", Vector3(0, 2.95, -d * 0.5 - 0.32), Vector3(0.35, 0.28, 0.16), mats["paint_yellow"], root)
+
+func _potted_plant(parent: Node3D, pos: Vector3) -> void:
+	var pot := MeshInstance3D.new()
+	var pot_mesh := CylinderMesh.new()
+	pot_mesh.top_radius = 0.32
+	pot_mesh.bottom_radius = 0.22
+	pot_mesh.height = 0.55
+	pot.mesh = pot_mesh
+	pot.position = pos + Vector3(0, 0.28, 0)
+	pot.material_override = mats["ceramic"]
+	parent.add_child(pot)
+	var leaves := MeshInstance3D.new()
+	var leaf_mesh := SphereMesh.new()
+	leaf_mesh.radius = 0.42
+	leaf_mesh.height = 0.9
+	leaves.mesh = leaf_mesh
+	leaves.position = pos + Vector3(0, 0.85, 0)
+	leaves.material_override = mats["leaf"]
+	parent.add_child(leaves)
 
 func _boundary(root: Node3D, width: float, depth: float, height: float) -> void:
 	var t := 0.25
